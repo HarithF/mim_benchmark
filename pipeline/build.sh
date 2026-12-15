@@ -10,6 +10,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 what="${1:-all}"
+case "$what" in lower|compile|all) preflight build ;; esac
 load_models
 mkdir -p "$MODELS_DIR" "$LOGS/lower"
 

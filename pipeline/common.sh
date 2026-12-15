@@ -23,6 +23,47 @@ target_variants() {
   if want_gpu; then printf '%s\n' mim_nvptx iree_cuda; fi
 }
 
+# preflight STAGE...: check what the stages (export, build, report, all) need
+# before they start, so a missing tool or an unusable PIN_CPU stops the run with
+# a message instead of failing silently hours later.
+preflight() {
+  local stage tools=() missing=() t
+  for stage in "$@"; do
+    case "$stage" in
+      export|all)
+        if want_cpu; then tools+=(mlir-opt mlir-translate opt clang); fi
+        if want_gpu; then tools+=(llvm-link clang ptxas fatbinary); fi ;;&
+      build|all)
+        if want_cpu; then tools+=(mlir-opt mlir-translate); fi
+        tools+=(opt llc clang) ;;&
+      report|all)
+        tools+=(taskset) ;;
+    esac
+  done
+  for t in "${tools[@]}"; do
+    command -v "$t" >/dev/null 2>&1 || [[ " ${missing[*]} " == *" $t "* ]] || missing+=("$t")
+  done
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    die "not on PATH: ${missing[*]}
+       The LLVM/MLIR tools (mlir-opt, mlir-translate, opt, llc, clang, llvm-link) must
+       come from one LLVM build; on the GPU, ptxas and fatbinary from the CUDA toolkit.
+       See the table under Usage in README.md, or use the Docker image."
+  fi
+  for stage in "$@"; do
+    case "$stage" in build|all)
+      if want_cpu && [[ ! -e "$LLVM_LIB_DIR/libmlir_c_runner_utils.so" ]]; then
+        die "LLVM_LIB_DIR='$LLVM_LIB_DIR' has no libmlir_c_runner_utils.so; set LLVM_LIB_DIR to the lib/ of the LLVM build whose mlir-opt is on PATH"
+      fi ;;
+    esac
+    case "$stage" in report|all)
+      if ! taskset -c "$PIN_CPU" true 2>/dev/null; then
+        die "PIN_CPU=$PIN_CPU: cannot pin to that CPU; this machine (or container) offers CPUs $(taskset -pc $$ | sed 's/.*: //').
+       Set PIN_CPU to one of them, e.g. PIN_CPU=1 ./run.sh."
+      fi ;;
+    esac
+  done
+}
+
 # MODELS: the KernelBench stems to process (models.txt, optionally narrowed by
 # ONLY="1_MLP 44_MiniGPTBlock").
 load_models() {

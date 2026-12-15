@@ -10,6 +10,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 what="${1:-all}"
+case "$what" in mimir|mimir_gpu|all) preflight export ;; esac
 load_models
 mkdir -p "$WORK/no_fixtures"
 

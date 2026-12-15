@@ -11,6 +11,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 load_models
+preflight report
 RUN_ID="${RUN_ID:-$(date +%Y%m%d_%H%M%S)}"
 OUT="$REPORTS_DIR/$RUN_ID"
 mkdir -p "$OUT"

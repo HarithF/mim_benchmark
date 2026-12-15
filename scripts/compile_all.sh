@@ -36,7 +36,7 @@ set -euo pipefail
 # ----------------------------------------------------------------------------
 
 OPT_LEVEL="O3"
-LLVM_LIB_DIR="${LLVM_LIB_DIR:-$(cd "$(dirname "$(command -v mlir-opt || echo .)")/../lib" 2>/dev/null && pwd)}"
+LLVM_LIB_DIR="${LLVM_LIB_DIR:-$(d="$(command -v mlir-opt)" && cd "$(dirname "$d")/../lib" 2>/dev/null && pwd || true)}"
 NATIVE=true
 RUN_OPT=true
 MODELS_ROOT="."

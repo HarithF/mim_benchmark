@@ -42,10 +42,11 @@ Results and the artifact-evaluation write-up (including what each compile-time s
 ./setup.sh      # clone mimir-frontend next to this repo (../mimir-frontend) and build it
 ```
 
-`setup.sh` clones [`mimir-frontend`](https://github.com/HarithF/mimir-frontend) (branch `art-eval`; `FRONTEND_URL`,
+`setup.sh` clones [`mimir-frontend`](https://github.com/HarithF/mimir-frontend) (commit `6964319` of branch `art-eval`; `FRONTEND_URL`,
 `FRONTEND_REF` and `FRONTEND` override it, and an existing checkout is reused)
-and runs its `bootstrap_mimir.sh`, which builds MimIR with its plugins and the
-Python environment. The LLVM/MLIR tools and a Python with torch-mlir have to be
+and runs its `bootstrap_mimir.sh`, which builds MimIR with its plugins (each pinned to a commit) and the
+Python environment. Building MimIR natively needs GCC 15 or newer; GCC 13/14 and Clang 18 cannot
+compile it (`CC`/`CXX` pick the compiler). The LLVM/MLIR tools and a Python with torch-mlir have to be
 provided separately (see the table below); the [Docker image](https://doi.org/10.5281/zenodo.24303581) on Zenodo, which contains this
 harness, provides all of it and can be used instead.
 
@@ -78,6 +79,17 @@ Settings live in `config.sh`; every one can be overridden from the environment
 | GPU only: `GPU_SM`  | compute capability, e.g. `120`                  | from `nvidia-smi`                |
 | GPU only: `CUDA_HOME` | CUDA toolkit (`lib64/stubs/libcuda.so` to link; `ptxas`, `fatbinary` on PATH for the export) | `/opt/cuda` |
 | GPU only: `IREE_PY` | Python with `torch`, `iree-turbine`, `iree-base-compiler`, `iree-base-runtime` | `python3` |
+
+Before a stage starts, `run.sh` (and each `pipeline/*.sh` run on its own) checks
+what that stage needs and stops with an error naming the problem:
+
+- export and build: the tools above are on PATH (on the GPU also `llvm-link`,
+  `ptxas` and `fatbinary`), and `LLVM_LIB_DIR` holds `libmlir_c_runner_utils.so`;
+- report: `taskset` is on PATH and `PIN_CPU` (default `2`) names a CPU this machine
+  or container offers. On a machine with fewer cores, set e.g. `PIN_CPU=1`.
+
+`./run.sh` checks every stage it will run before the first one, so a missing tool
+does not surface hours later.
 
 Everything is written under `work/` (`work_gpu/` or `work_both/` for the other
 targets, so their results never mix):

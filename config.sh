@@ -14,7 +14,7 @@ PYTHON="${PYTHON:-python3}"
 # mlir-opt, mlir-translate, opt, llc and clang are taken from PATH. LLVM_LIB_DIR
 # holds libmlir_c_runner_utils (compile_all.sh); default: lib/ next to the
 # mlir-opt on PATH.
-LLVM_LIB_DIR="${LLVM_LIB_DIR:-$(cd "$(dirname "$(command -v mlir-opt || echo .)")/../lib" 2>/dev/null && pwd)}"
+LLVM_LIB_DIR="${LLVM_LIB_DIR:-$(d="$(command -v mlir-opt)" && cd "$(dirname "$d")/../lib" 2>/dev/null && pwd || true)}"
 
 # Models to run, one KernelBench stem per line (e.g. 44_MiniGPTBlock).
 MODELS_FILE="${MODELS_FILE:-$BENCH_ROOT/models.txt}"

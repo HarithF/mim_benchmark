@@ -32,6 +32,10 @@ while [[ $# -gt 0 ]]; do
 done
 [[ ${#stages[@]} -gt 0 ]] || stages=(all)
 
+# Check tools and PIN_CPU for every requested stage before the first one starts.
+source pipeline/common.sh
+preflight "${stages[@]}"
+
 for s in "${stages[@]}"; do
   case "$s" in
     export) pipeline/export.sh all ;;
